@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dr. Tamsin's TEEMLab · Preview (dark direction)</title>
+<meta name="description" content="Living Design: bring a big vision to life using life's proven patterns. With evolutionary biologist Dr. Tamsin Woolley-Barker, author of Teeming.">
+<meta name="robots" content="noindex">
+<style>
+  /* Direction B: modeled on coevcon.com — dark plum, editorial serif, numbered lists, atmospheric imagery */
+  :root{--bg:#22111f;--bg2:#2e1a2a;--ink:#f4ede4;--muted:#c9b8bf;--gold:#e8b04a;--sage:#a9c4a0;--line:rgba(244,237,228,.16)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.65}
+  h1,h2,h3,blockquote,.brand{font-family:"Cormorant Garamond",Georgia,"Iowan Old Style",serif;font-weight:500}
+  a{color:var(--gold)}
+  img{max-width:100%;display:block}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 22px}
+  .draft{background:#000;color:#fff;text-align:center;font-size:13px;padding:7px 12px}
+  .draft a{color:var(--gold)}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0;flex-wrap:wrap}
+  .brand{font-size:24px;text-decoration:none;color:var(--ink);letter-spacing:.02em}
+  .brand span{color:var(--gold)}
+  nav.links{display:flex;gap:22px;font-size:14px;text-transform:uppercase;letter-spacing:.12em}
+  nav.links a{text-decoration:none;color:var(--muted)}
+  nav.links a:hover{color:var(--ink)}
+  .btn{display:inline-block;background:var(--gold);color:#22111f;text-decoration:none;font-weight:600;padding:13px 24px;border-radius:2px;font-size:16px;letter-spacing:.02em}
+  .btn:hover{background:#f3c76d}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+  .btn.ghost:hover{border-color:var(--gold)}
+  .btn.small{padding:8px 16px;font-size:14px}
+  .actions{display:flex;gap:12px;flex-wrap:wrap}
+  .hero{position:relative;min-height:78vh;display:flex;align-items:flex-end;padding:0;margin:0;
+        background:linear-gradient(180deg,rgba(34,17,31,.15) 0%,rgba(34,17,31,.55) 45%,#22111f 100%),url("https://images.squarespace-cdn.com/content/v1/615dec1fbd5653295343e02c/538db0f2-a406-423a-9232-4ed92bde7da8/IMG-2211.jpg?format=2500w") center/cover no-repeat,#3a2335}
+  .hero .inner{padding:0 22px 56px;max-width:1040px;margin:0 auto;width:100%}
+  .eyebrow{text-transform:uppercase;letter-spacing:.2em;font-size:13px;color:var(--sage)}
+  h1{font-size:64px;line-height:1.02;margin:12px 0 18px;max-width:800px}
+  .hero p{font-size:19px;color:var(--muted);max-width:620px;margin:0 0 28px}
+  .hero .who{display:flex;align-items:center;gap:14px;margin-bottom:26px;font-size:15px;color:var(--muted)}
+  .hero .who img{width:56px;height:56px;border-radius:50%;object-fit:cover;object-position:center 25%;background:#3a2335}
+  .qs{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+  .qs li{display:grid;grid-template-columns:70px 1fr;gap:10px;padding:22px 0;border-bottom:1px solid var(--line);font-family:"Cormorant Garamond",Georgia,serif;font-size:26px;line-height:1.3}
+  .num{font-family:ui-monospace,Menlo,monospace;font-size:14px;color:var(--gold);padding-top:8px;letter-spacing:.1em}
+  section{padding:70px 0;border-top:1px solid var(--line)}
+  h2{font-size:44px;line-height:1.1;margin:0 0 14px}
+  .lead{color:var(--muted);font-size:18px;max-width:700px;margin:0 0 34px}
+  .tag{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.2em;color:var(--sage);margin-bottom:6px}
+  .book{display:grid;grid-template-columns:280px 1fr;gap:44px;align-items:center}
+  .book img{border-radius:2px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+  blockquote{margin:26px 0;padding:0 0 0 22px;border-left:2px solid var(--gold);font-size:30px;line-height:1.25}
+  blockquote cite{display:block;margin-top:10px;font-family:system-ui,sans-serif;font-style:normal;font-size:14px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:1fr;gap:0;counter-reset:track}
+  .card{display:grid;grid-template-columns:70px 1fr auto;gap:10px 24px;align-items:start;padding:28px 0;border-bottom:1px solid var(--line);counter-increment:track}
+  .card:first-child{border-top:1px solid var(--line)}
+  .card::before{content:"0" counter(track);font-family:ui-monospace,Menlo,monospace;font-size:14px;color:var(--gold);padding-top:12px;letter-spacing:.1em;grid-row:1/4}
+  .card .tag{grid-column:2}
+  .card h3{grid-column:2;margin:0;font-size:32px;line-height:1.15}
+  .card p{grid-column:2;margin:6px 0 0;color:var(--muted);max-width:620px}
+  .card .btn{grid-column:3;grid-row:1/4;align-self:center}
+  .story{max-width:780px}
+  .story h2{font-style:italic}
+  .story p{font-size:18px;color:var(--muted)}
+  .bild{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center}
+  .bild img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#3a2335;border-radius:2px}
+  .cta{text-align:center;padding:30px 0}
+  .cta p{color:var(--muted);font-size:18px;max-width:620px;margin:0 auto 26px}
+  .cta .actions{justify-content:center}
+  footer{padding:40px 0 60px;color:var(--muted);font-size:13px;text-align:center;border-top:1px solid var(--line);letter-spacing:.04em}
+  footer a{color:var(--muted)}
+  @media (max-width:760px){
+    nav.links{display:none}
+    .hero{min-height:88vh}
+    h1{font-size:42px}
+    h2{font-size:34px}
+    .qs li{grid-template-columns:44px 1fr;font-size:21px}
+    section{padding:48px 0}
+    .book,.bild{grid-template-columns:1fr;gap:24px}
+    .book img{max-width:220px}
+    .card{grid-template-columns:44px 1fr}
+    .card .btn{grid-column:2;grid-row:auto;justify-self:start;margin-top:10px}
+    .actions .btn{flex:1 1 100%;text-align:center}
+    blockquote{font-size:25px}
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="draft">Preview mockup for Dr. Tamsin · not the live site · Style B, inspired by coevcon.com · <a href="../index.html">See style A</a> · <a href="../notes.html">Notes</a></div>
+
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#">Dr. Tamsin's <span>TEEMLab</span></a>
+    <nav class="links">
+      <a href="#book">The Book</a>
+      <a href="#paths">Work with me</a>
+      <a href="#speaking">Speaking</a>
+      <a href="#bild">The BILD</a>
+    </nav>
+    <a class="btn small sun" href="https://www.skool.com/teemingtogether">Read <em>Teeming</em> free</a>
+  </header>
+
+</div>
+  <!-- HERO -->
+  <div class="hero"><div class="inner">
+    <div class="eyebrow">Living Design · with Dr. Tamsin Woolley-Barker</div>
+    <h1>Bring your big vision to life with nature's proven patterns.</h1>
+    <p>For nearly four billion years, life has been finding and creating new opportunities. Living Design brings those patterns to leaders, teams, and organizations.</p>
+    <div class="who"><img src="https://images.squarespace-cdn.com/content/v1/615dec1fbd5653295343e02c/1639326461108-SGLZK1L56Z5WC053KAMJ/_DSF7489.jpg?format=300w" alt="Dr. Tamsin Woolley-Barker"><span><b style="color:#f4ede4">Dr. Tamsin Woolley-Barker</b><br>Evolutionary biologist, biomimic, and author of <em>Teeming</em></span></div>
+    <div class="actions">
+      <a class="btn" href="https://www.skool.com/teemingtogether">Start reading <em>Teeming</em> free &rarr;</a>
+      <a class="btn ghost" href="#paths">Work with me</a>
+    </div>
+  </div></div>
+<div class="wrap">
+  <section style="border-top:0;padding-top:40px">
+    <ol class="qs">
+      <li><span class="num">01</span>How do living systems adapt, organize, and create new possibilities?</li>
+      <li><span class="num">02</span>What is working, and what is in the way?</li>
+      <li><span class="num">03</span>What are you bringing to life?</li>
+    </ol>
+  </section>
+
+  <!-- BOOK -->
+  <section id="book">
+    <div class="book">
+      <img src="https://images.squarespace-cdn.com/content/v1/615dec1fbd5653295343e02c/c2875dbb-1439-4030-85d6-5371219ddb70/Tamsin-TEEMLab-NoCopy7.jpg?format=750w" alt="Teeming by Tamsin Woolley-Barker">
+      <div>
+        <div class="tag">The book</div>
+        <h2><em>Teeming</em>: How Superorganisms Work to Build Infinite Wealth in a Finite World</h2>
+        <p class="lead">Regarded as the defining work on organizational biomimicry. It shows how living systems distribute intelligence and cultivate diversity, and what that means for the way we build teams and organizations.</p>
+        <blockquote>"The most important business book of the 21st century."
+          <cite>Verne Harnish, founder of the Entrepreneurs’ Organization (EO), author of <em>Scaling Up</em></cite></blockquote>
+        <div class="actions">
+          <a class="btn" href="https://www.amazon.com/Teeming-Natures-Oldest-Teams-Thrive/dp/B09M58PDBG">Get your copy</a>
+          <a class="btn ghost" href="https://www.skool.com/teemingtogether">Read the new book free on Skool</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PATHS -->
+  <section id="paths">
+    <h2>What are you bringing to life?</h2>
+    <p class="lead">Pick the path that fits. Every one uses the same Living Design process: a structured way of thinking, drawn from evolution, that helps you map your territory and find your true north.</p>
+    <div class="grid">
+      <div class="card">
+        <span class="tag">For individual leaders</span>
+        <h3>Living Design Lab</h3>
+        <p>An 8-week intensive for people working to bring a big vision to life. About 4 hours a week.</p>
+        <a class="btn" href="https://www.teemlab.com/thelab">Apply for the next Lab</a>
+      </div>
+      <div class="card">
+        <span class="tag">For organizations</span>
+        <h3>Living Design Capacity Builder</h3>
+        <p>Grow your capacity to see clearly, find leverage, and bring big things to life. Labs, assessments, workshops, strategic labs, and team retreats.</p>
+        <a class="btn" href="https://www.teemlab.com/organizations">Explore options for teams</a>
+      </div>
+      <div class="card">
+        <span class="tag">For grant-funded work</span>
+        <h3>Capacity Builder through the BILD</h3>
+        <p>The same program, delivered through our 501(c)(3) nonprofit field school, for funders and mission-driven teams.</p>
+        <a class="btn" href="https://www.teemlab.com/borrego-institute-for-living-design">Explore the BILD option</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- STORY -->
+  <section>
+    <div class="story">
+      <div class="tag">Why Living Design</div>
+      <h2>"I could never have mapped a straight-line path to the life I have now."</h2>
+      <p>Dr. Tamsin began with original research on baboon social evolution, then spent more than a decade bringing biomimicry innovation to global and Fortune 100 clients. Along the way she learned that piecemeal applications of nature's ideas weren't enough. Leaders needed a systematic way to apply life's patterns to their own work. Living Design is that system.</p>
+      <a class="link" href="https://www.teemlab.com/dr-tamsin">More about Dr. Tamsin &rarr;</a>
+    </div>
+  </section>
+
+  <!-- SPEAKING -->
+  <section id="speaking">
+    <div class="grid">
+      <div class="card">
+        <span class="tag">Speaking</span>
+        <h3>Keynotes and interactive talks</h3>
+        <p>Inspire possibility and change how people see. Stories from evolution, biomimicry, and collective intelligence on navigating uncertainty, working with constraints, distributing intelligence, and growing trust.</p>
+        <a class="btn" href="https://www.teemlab.com/speaking">Book a talk</a>
+      </div>
+      <div class="card">
+        <span class="tag">Workshops</span>
+        <h3>Living Design Workshops</h3>
+        <p>Bring a real challenge. Find the opportunity and the leverage. What is working, what is in the way, and what small changes could create the effects you need?</p>
+        <a class="btn" href="https://www.teemlab.com/speaking">Plan a workshop</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- BILD -->
+  <section id="bild">
+    <div class="bild">
+      <img src="https://images.squarespace-cdn.com/content/v1/615dec1fbd5653295343e02c/538db0f2-a406-423a-9232-4ed92bde7da8/IMG-2211.jpg?format=1000w" alt="The BILD ranch in the Anza-Borrego desert">
+      <div>
+        <div class="tag">The BILD · 501(c)(3)</div>
+        <h2>A field school in the desert</h2>
+        <p class="lead">The Borrego Institute for Living Design is a nonprofit field school, creative institute, and living laboratory on an 86-acre ranch beside Anza-Borrego Desert State Park. Retreats, residencies, and dark-sky nights. Your donation helps fund scholarships for TEEMLab programs.</p>
+        <div class="actions">
+          <a class="btn" href="https://borregoinstituteforlivingdesign.org/">Visit the BILD</a>
+          <a class="btn ghost" href="https://www.gofundme.com/f/TEEMwithLife">Donate</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CLOSING CTA -->
+  <section>
+    <div class="cta">
+      <h2>Join the Teeming Together community</h2>
+      <p>It's free. Read the new book chapter by chapter, join the conversation, and meet other people bringing big visions to life.</p>
+      <div class="actions">
+        <a class="btn sun" href="https://www.skool.com/teemingtogether">Join free on Skool</a>
+        <a class="btn ghost" href="mailto:bioinspireme@gmail.com?subject=Working%20with%20Dr.%20Tamsin">Email Dr. Tamsin</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Dr. Tamsin's TEEMLab · Borrego Springs, California<br>
+    Preview only. Images and links point to Dr. Tamsin's own public pages. <a href="../notes.html">Notes</a>
+  </footer>
+</div>
+</body>
+</html>
