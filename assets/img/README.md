@@ -57,7 +57,8 @@ The BILD's other arches already use Dr. Tamsin's real photos from her current si
 
 ## Status (December 17)
 
-All 7 images are in, made by Dot. One needs a redo:
+All 7 images are in, made by Dot.
 
-- **`arch-organizations.jpg` (honeycomb): redo.** One cell shows a **saguaro**, which doesn't grow in Anza-Borrego. In California saguaros grow only in a few spots near the Colorado River. When you ask Dot again, add: *"No saguaro cactus. Use only Anza-Borrego plants: ocotillo, teddy-bear cholla, barrel cactus, brittlebush, desert lavender, sand verbena, dune evening primrose, smoke tree, desert ironwood."*
-- Small notes, fine to keep: the tree in `hero-bild.jpg` looks more like an oak than a desert ironwood, which is gray-green and fine-leaved. In both TEEMLab sunsets the crescent moon sits high in the sky while the sun is setting, but a real evening crescent hangs low, near the sun. Ocotillo only bloom red in spring.
+- **Fixed:** `arch-organizations.jpg` (honeycomb) now shows a **California fan palm** instead of a saguaro. Fan palms are native to Anza-Borrego. Borrego Palm Canyon is named for them.
+- **Fixed:** the tree in `hero-bild.jpg` is now a gray-green **desert ironwood**, not an oak-like tree.
+- Small note, fine to keep: in both TEEMLab sunsets the crescent moon sits high in the sky while the sun is setting, but a real evening crescent hangs low, near the sun.
