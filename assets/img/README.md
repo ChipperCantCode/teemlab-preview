@@ -52,3 +52,12 @@ These are paintings for the two preview sites (TEEMLab and the BILD). Paste each
 | `hero-bild-tall.jpg` | the BILD | `assets/img/` | Same, on phones |
 
 The BILD's other arches already use Dr. Tamsin's real photos from her current site, which beat any AI art.
+
+---
+
+## Status (December 17)
+
+All 7 images are in, made by Dot. One needs a redo:
+
+- **`arch-organizations.jpg` (honeycomb): redo.** One cell shows a **saguaro**, which doesn't grow in Anza-Borrego. In California saguaros grow only in a few spots near the Colorado River. When you ask Dot again, add: *"No saguaro cactus. Use only Anza-Borrego plants: ocotillo, teddy-bear cholla, barrel cactus, brittlebush, desert lavender, sand verbena, dune evening primrose, smoke tree, desert ironwood."*
+- Small notes, fine to keep: the tree in `hero-bild.jpg` looks more like an oak than a desert ironwood, which is gray-green and fine-leaved. In both TEEMLab sunsets the crescent moon sits high in the sky while the sun is setting, but a real evening crescent hangs low, near the sun. Ocotillo only bloom red in spring.
