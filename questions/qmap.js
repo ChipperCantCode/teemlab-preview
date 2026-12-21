@@ -1,6 +1,10 @@
 /* The question map.
-   A living node map in the spirit of inani.art, dressed in Dr. Tamsin's
-   TEEMLab look. Center -> branches -> questions -> replies (tendrils).
+   A living node map in the spirit of inani.art, dressed somewhere between
+   Dr. Tamsin's TEEMLab site, inani.art and the Coevolution Conference.
+   Center -> branches -> questions -> replies. A reply is either an answer
+   (a small bead) or a follow-up question (a new node people can answer),
+   so questions can grow questions upon questions. Tiny ants walk the
+   trails, some carrying leaves, like the ants in the TEEMLab logo.
    Data comes from questions.js; replies are saved through store.js. */
 (function () {
   "use strict";
@@ -9,21 +13,24 @@
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var STANCE = {
     agree: { label: "Agree", color: "#6f9b2f" },
-    disagree: { label: "Disagree", color: "#b8573a" },
-    depends: { label: "It depends", color: "#c98a12" }
+    disagree: { label: "Disagree", color: "#c4603f" },
+    depends: { label: "It depends", color: "#d08a1a" }
   };
+  var FOLLOW = "#8a5ab8";
 
   var host = document.getElementById("qmap");
   var svg = document.getElementById("qsvg");
   var panel = document.getElementById("qpanel");
   var inner = document.getElementById("qinner");
   var list = document.getElementById("qlist");
+  var sky = el("g", { "class": "sky" });
   var world = el("g"), gEdges = el("g"), gBeads = el("g"), gNodes = el("g");
   world.appendChild(gEdges); world.appendChild(gBeads); world.appendChild(gNodes);
-  svg.appendChild(defs()); svg.appendChild(world);
+  svg.appendChild(defs()); svg.appendChild(sky); svg.appendChild(world);
 
-  var nodes = [], byId = {}, edges = [], replies = {}, selected = null, highlightReply = null;
-  var W = 0, H = 0, cam = { x: 0, y: 0, k: 1 }, goal = { x: 0, y: 0, k: 1 }, home = { x: 0, y: 0, k: 1 };
+  var nodes = [], byId = {}, edges = [], kids = {}, pending = [];
+  var selected = null, highlight = null;
+  var W = 0, H = 0, cam = { x: 0, y: 0, k: 1 }, goal = { x: 0, y: 0, k: 1 }, home = { x: 0, y: 0, k: 1 }, camSet = false;
 
   /* ---------- helpers ---------- */
   function el(tag, attrs) {
@@ -39,21 +46,24 @@
   }
   function defs() {
     var d = el("defs"), f = el("filter", { id: "soft", x: "-100%", y: "-100%", width: "300%", height: "300%" });
-    f.appendChild(el("feGaussianBlur", { stdDeviation: "9" }));
+    f.appendChild(el("feGaussianBlur", { stdDeviation: "8" }));
     d.appendChild(f);
+    // one ant, facing right; the trail ants are copies of it
+    var ant = el("g", { id: "ant" });
+    ant.appendChild(el("path", { d: "M-1 0L-2.6-2.7M-1 0L-2.6 2.7M0 0L-.2-3M0 0L-.2 3M1 0L2.5-2.5M1 0L2.5 2.5M3 -.6L4.6-2M3 .6L4.6 2", stroke: "#3b2b22", "stroke-width": ".55", fill: "none", "stroke-linecap": "round" }));
+    ant.appendChild(el("ellipse", { cx: "-3.3", cy: "0", rx: "2.5", ry: "1.75", fill: "#3b2b22" }));
+    ant.appendChild(el("ellipse", { cx: "0", cy: "0", rx: "1.5", ry: "1", fill: "#3b2b22" }));
+    ant.appendChild(el("circle", { cx: "2.5", cy: "0", r: "1.25", fill: "#3b2b22" }));
+    d.appendChild(ant);
+    var leaf = el("g", { id: "leafant" });
+    leaf.appendChild(el("use", { href: "#ant" }));
+    leaf.appendChild(el("path", { d: "M2.2-1.2C3-6 8-7.5 10-6.5C8.5-3 5-1 2.2-1.2Z", fill: "#7fb236" }));
+    leaf.appendChild(el("path", { d: "M2.6-1.5L9-6", stroke: "#5c8a22", "stroke-width": ".35" }));
+    d.appendChild(leaf);
     return d;
   }
   function rad(deg) { return deg * Math.PI / 180; }
-  function wrap(text, max) {
-    var words = text.split(" "), lines = [], cur = "";
-    words.forEach(function (w) {
-      if ((cur + " " + w).trim().length > max && cur) { lines.push(cur); cur = w; }
-      else cur = (cur + " " + w).trim();
-    });
-    if (cur) lines.push(cur);
-    if (lines.length > 3) { lines = lines.slice(0, 3); lines[2] = lines[2].replace(/\W*\s*\S*$/, "") + "\u2026"; }
-    return lines;
-  }
+  function clip(s, n) { s = String(s || ""); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, "") + "\u2026" : s; }
   function ago(iso) {
     var s = (Date.now() - new Date(iso).getTime()) / 1000;
     if (s < 60) return "just now";
@@ -61,32 +71,55 @@
     if (s < 86400) return Math.floor(s / 3600) + " hr ago";
     var d = Math.floor(s / 86400); return d === 1 ? "yesterday" : d + " days ago";
   }
+  function wobble(r) {
+    // a slightly hand-drawn circle, like inani's nodes
+    var pts = [], k = 10, ph = Math.random() * 6.28, i;
+    for (i = 0; i < k; i++) {
+      var a = i / k * 6.283, rr = r * (1 + .09 * Math.sin(a * 3 + ph) + .05 * Math.sin(a * 5 - ph));
+      pts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+    }
+    var d = "M" + ((pts[0][0] + pts[k - 1][0]) / 2).toFixed(1) + " " + ((pts[0][1] + pts[k - 1][1]) / 2).toFixed(1);
+    for (i = 0; i < k; i++) {
+      var p = pts[i], q = pts[(i + 1) % k];
+      d += "Q" + p[0].toFixed(1) + " " + p[1].toFixed(1) + " " + ((p[0] + q[0]) / 2).toFixed(1) + " " + ((p[1] + q[1]) / 2).toFixed(1);
+    }
+    return d + "Z";
+  }
+  function stars() {
+    // drifting gold and lavender dust instead of a night sky
+    sky.textContent = "";
+    var n = Math.round(W * H / 6500), cols = ["#e3a72f", "#b48ee8", "#ffffff", "#9ccc5a", "#5fb7c0"];
+    for (var i = 0; i < n; i++) {
+      var c = el("circle", { cx: (Math.random() * W).toFixed(1), cy: (Math.random() * H).toFixed(1), r: (Math.random() < .1 ? 1.8 : .7 + Math.random() * .8).toFixed(2), fill: cols[i % cols.length] });
+      c.style.opacity = (.25 + Math.random() * .5).toFixed(2);
+      if (!reduce && Math.random() < .35) { c.setAttribute("class", "tw"); c.style.animationDelay = (Math.random() * 6).toFixed(1) + "s"; }
+      sky.appendChild(c);
+    }
+  }
 
-  /* ---------- build the graph ---------- */
+  /* ---------- graph ---------- */
   function addNode(n) {
-    n.x = n.x0; n.y = n.y0; n.phase = Math.random() * 6.28; n.grow = n.kind === "reply" && n.fresh ? 0 : 1;
-    n.amp = reduce ? 0 : (n.kind === "center" ? 2 : n.kind === "reply" ? 3 : 6);
+    n.x = n.x0; n.y = n.y0; n.phase = Math.random() * 6.28; n.grow = n.fresh ? 0 : 1;
+    n.amp = reduce ? 0 : ({ center: 3, branch: 7, q: 7, fq: 5, ans: 3 })[n.kind];
     nodes.push(n); byId[n.id] = n;
-    var g = el("g", { "class": n.kind === "reply" ? "reply" : "node" });
-    if (n.kind !== "reply") {
+    var g = el("g", { "class": n.kind === "ans" ? "reply" : "node" });
+    if (n.kind !== "ans") {
       g.setAttribute("tabindex", "0");
       g.setAttribute("role", "button");
       g.setAttribute("aria-label", n.label);
-      g.appendChild(el("circle", { "class": "halo", r: n.r * 2.3, fill: n.color, filter: "url(#soft)" }));
-      g.appendChild(el("circle", { "class": "ring", r: n.r + 7, stroke: n.color }));
-      g.appendChild(el("circle", { "class": "core", r: n.r, fill: n.color }));
-      if (n.kind === "center") g.appendChild(el("circle", { r: n.r * 0.42, fill: "#fff", opacity: ".9" }));
-      var t = el("text", { "class": "lbl " + (n.kind === "q" ? "q" : n.kind), "text-anchor": "middle" });
-      var lines = n.kind === "q" ? wrap(n.label, 22) : [n.label];
-      var y0 = n.r + (n.kind === "center" ? 32 : 22);
-      lines.forEach(function (ln, i) {
-        var s = el("tspan", { x: 0, y: y0 + i * (n.kind === "q" ? 19 : 22) });
-        s.textContent = ln; t.appendChild(s);
-      });
+      g.appendChild(el("circle", { "class": "halo", r: n.r * 2.7, fill: n.color, filter: "url(#soft)" }));
+      g.appendChild(el("circle", { "class": "ring", r: n.r + 8, stroke: n.color }));
+      g.appendChild(el("path", { "class": "core", d: wobble(n.r), fill: n.color, "fill-opacity": ".22", stroke: n.color, "stroke-width": n.kind === "center" ? 2 : 1.6 }));
+      g.appendChild(el("circle", { "class": "pip", r: n.r * (n.kind === "center" ? .34 : .42), fill: n.color }));
+      var t = el("text", { "class": "lbl " + n.kind, fill: n.kind === "center" ? "#1d4e5c" : n.color });
+      var side = n.parent ? (n.x0 >= n.parent.x0 ? 1 : -1) : 0;
+      if (n.kind === "center") { t.setAttribute("text-anchor", "middle"); t.setAttribute("x", 0); t.setAttribute("y", n.r + 36); }
+      else { t.setAttribute("text-anchor", side > 0 ? "start" : "end"); t.setAttribute("x", side * (n.r + 11)); t.setAttribute("y", 5); }
+      t.textContent = n.short || n.label;
       g.appendChild(t);
       g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(n); } });
     } else {
-      var c = el("circle", { r: n.r, fill: n.color });
+      var c = el("circle", { r: n.r, fill: n.color, "fill-opacity": ".85" });
       var tt = el("title"); tt.textContent = n.label; c.appendChild(tt);
       g.appendChild(c);
     }
@@ -94,59 +127,87 @@
     gNodes.appendChild(g);
     return n;
   }
-  function addEdge(a, b, w, color) {
-    var p = el("path", { fill: "none", stroke: color, "stroke-width": w, "stroke-linecap": "round", opacity: b.kind === "reply" ? ".55" : ".5" });
+  function addEdge(a, b) {
+    var w = { branch: 8, q: 3, fq: 2, ans: 1.3 }[b.kind];
+    var p = el("path", { fill: "none", stroke: b.color, "stroke-width": w, "stroke-linecap": "round", opacity: ".42" });
     gEdges.appendChild(p);
-    var e = { a: a, b: b, p: p, bend: (Math.random() - .5) * .5, beads: [] };
-    if (b.kind !== "reply") {
-      for (var i = 0; i < 2; i++) {
-        var c = el("circle", { "class": "bead", r: b.kind === "branch" ? 3.4 : 2.4, fill: color, opacity: ".8" });
-        gBeads.appendChild(c); e.beads.push({ c: c, off: i / 2 + Math.random() * .2 });
+    var e = { a: a, b: b, p: p, bend: (Math.random() - .5) * .45, beads: [] };
+    var nb = { branch: 4, q: 3, fq: 2, ans: 1 }[b.kind];
+    for (var i = 0; i < nb; i++) {
+      var bd = { off: i / nb + Math.random() * .12, sp: .000045 + Math.random() * .00003, back: i % 2 === 1 };
+      if (b.kind === "ans") {
+        bd.c = el("circle", { r: 1.8, fill: b.color });
+      } else {
+        // ants: those heading out along big trails carry a leaf
+        var sc = { branch: 1.7, q: 1.3, fq: 1.05 }[b.kind];
+        bd.c = el("use", { href: !bd.back && b.kind !== "fq" ? "#leafant" : "#ant" });
+        bd.sc = sc; bd.ant = true;
       }
+      gBeads.appendChild(bd.c);
+      e.beads.push(bd);
     }
     edges.push(e);
     return e;
   }
 
-  var center = addNode({ id: "center", kind: "center", x0: 0, y0: 0, r: 22, color: "#1d4e5c", label: Q.center.title });
+  var center = addNode({ id: "center", kind: "center", x0: 0, y0: 0, r: 26, color: "#e3a72f", label: Q.center.title });
   var angles = [-112, -22, 62, 158];
   Q.branches.forEach(function (b, bi) {
     var a = rad(angles[bi % angles.length]);
-    var bn = addNode({ id: "b:" + b.id, kind: "branch", x0: Math.cos(a) * 250, y0: Math.sin(a) * 210, r: 14, color: b.color, label: b.title, data: b });
-    addEdge(center, bn, 9, b.color);
-    var n = b.questions.length, spread = 46;
+    var bn = addNode({ id: "b:" + b.id, kind: "branch", x0: Math.cos(a) * 250, y0: Math.sin(a) * 215, r: 15, color: b.color, label: b.title, data: b, parent: center });
+    addEdge(center, bn);
+    var n = b.questions.length;
     b.questions.forEach(function (q, qi) {
-      var qa = a + rad((qi - (n - 1) / 2) * spread);
-      var dist = 190 + (qi % 2) * 22;
+      var qa = a + rad((qi - (n - 1) / 2) * 44);
+      var dist = 185 + (qi % 2) * 26;
       var qn = addNode({ id: "q:" + q.id, kind: "q", x0: bn.x0 + Math.cos(qa) * dist, y0: bn.y0 + Math.sin(qa) * dist * .9,
-        r: 9, color: b.color, label: q.text, data: q, branch: b, parent: bn });
-      addEdge(bn, qn, 3.2, b.color);
+        r: 10, color: b.color, label: q.text, short: q.short, data: q, branch: b, parent: bn });
+      addEdge(bn, qn);
     });
   });
 
-  function replyPos(qn, i) {
-    // replies fan out above the question, so they never cover its label below
-    var ring = Math.floor(i / 7), slot = i % 7;
-    var ang = rad(-90 + (slot % 2 ? 1 : -1) * Math.ceil(slot / 2) * 24 + ring * 12);
-    var rr = 38 + ring * 16;
-    return { x: qn.x0 + Math.cos(ang) * rr, y: qn.y0 + Math.sin(ang) * rr };
+  /* children fan outward, away from where their parent came from */
+  function childPos(p, i, kind) {
+    // fan out to either side of the parent's label (which points straight outward)
+    var out = Math.atan2(p.y0 - p.parent.y0, p.x0 - p.parent.x0);
+    var ring = Math.floor(i / 8), slot = i % 8;
+    var ang = out + (slot % 2 ? 1 : -1) * (rad(62) + Math.floor(slot / 2) * rad(24) + ring * rad(10));
+    var rr = (kind === "fq" ? 92 : 40) + ring * 17;
+    return { x: p.x0 + Math.cos(ang) * rr, y: p.y0 + Math.sin(ang) * rr };
   }
-  function addReplyNode(r, fresh) {
-    var qn = byId["q:" + r.question_id]; if (!qn) return;
-    var i = (replies[r.question_id] || []).indexOf(r);
-    var pos = replyPos(qn, i);
-    var n = addNode({ id: "r:" + r.id, kind: "reply", x0: pos.x, y0: pos.y, r: 5.2, fresh: fresh,
-      color: r.stance && STANCE[r.stance] ? STANCE[r.stance].color : qn.color,
-      label: r.name + (r.stance ? " \u00b7 " + STANCE[r.stance].label : "") + (r.body ? ": " + r.body.slice(0, 80) : ""),
-      data: r, parent: qn });
-    addEdge(qn, n, 1.2, n.color);
-  }
-  function ingest(rows, fresh) {
-    rows.forEach(function (r) {
-      if (byId["r:" + r.id] || !byId["q:" + r.question_id]) return;
-      (replies[r.question_id] = replies[r.question_id] || []).push(r);
-      addReplyNode(r, fresh);
+  function parentKey(r) { return r.parent_id ? "r:" + r.parent_id : "q:" + r.question_id; }
+  function addRow(r, fresh) {
+    var p = byId[parentKey(r)];
+    if (!p) return false;
+    (kids[p.id] = kids[p.id] || []).push(r);
+    var isQ = r.kind === "question";
+    var pos = childPos(p, kids[p.id].length - 1, isQ ? "fq" : "ans");
+    var n = addNode({
+      id: "r:" + r.id, kind: isQ ? "fq" : "ans", x0: pos.x, y0: pos.y, r: isQ ? 7.5 : 5.2, fresh: fresh,
+      color: isQ ? FOLLOW : r.stance && STANCE[r.stance] ? STANCE[r.stance].color : p.color,
+      label: isQ ? r.body : r.name + (r.stance ? " \u00b7 " + STANCE[r.stance].label : "") + (r.body ? ": " + clip(r.body, 90) : ""),
+      short: isQ ? clip(r.body, 30) : null,
+      data: r, parent: p, root: p.kind === "q" ? p : p.root
     });
+    addEdge(p, n);
+    return true;
+  }
+  function ingest(rs, fresh) {
+    var added = false;
+    pending = pending.concat(rs.filter(function (r) { return !byId["r:" + r.id]; }));
+    for (var pass = 0; pass < 6 && pending.length; pass++) {
+      pending = pending.filter(function (r) {
+        if (byId["r:" + r.id]) return false;
+        if (addRow(r, fresh)) { added = true; return false; }
+        return true;
+      });
+    }
+    return added;
+  }
+  function countAll(key) {
+    var c = 0;
+    (kids[key] || []).forEach(function (r) { c += 1 + countAll("r:" + r.id); });
+    return c;
   }
 
   /* ---------- camera ---------- */
@@ -155,26 +216,23 @@
     host.style.height = Math.max(480, window.innerHeight - top) + "px";
     W = host.clientWidth; H = host.clientHeight;
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-    fit();
+    stars(); fit();
   }
   function fit() {
     var minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
-    nodes.forEach(function (n) { if (n.kind === "reply") return; minX = Math.min(minX, n.x0); maxX = Math.max(maxX, n.x0); minY = Math.min(minY, n.y0); maxY = Math.max(maxY, n.y0); });
-    var bw = maxX - minX + 230, bh = maxY - minY + 170;
-    var k = Math.max(.42, Math.min(1.15, Math.min(W / bw, (H - (W < 700 ? 60 : 90)) / bh)));
-    home = { x: (minX + maxX) / 2, y: (minY + maxY) / 2 + 20 / k - (W < 700 ? 10 : 30) / k, k: k };
-    if (!selected) { goal = Object.assign({}, home); if (!cam.set) { cam = Object.assign({}, home); cam.set = true; } }
+    nodes.forEach(function (n) { if (n.kind !== "center" && n.kind !== "branch" && n.kind !== "q") return; minX = Math.min(minX, n.x0); maxX = Math.max(maxX, n.x0); minY = Math.min(minY, n.y0); maxY = Math.max(maxY, n.y0); });
+    var bw = maxX - minX + 300, bh = maxY - minY + 150;
+    var k = Math.max(.42, Math.min(1.15, Math.min(W / bw, (H - (W < 700 ? 70 : 90)) / bh)));
+    home = { x: (minX + maxX) / 2, y: (minY + maxY) / 2 - (W < 700 ? 20 : 30) / k, k: k };
+    if (!selected) { goal = Object.assign({}, home); if (!camSet) { cam = Object.assign({}, home); camSet = true; } }
   }
   function focusOn(n) {
-    var k = Math.max(goal.k, n.kind === "q" ? .95 : .8);
+    var k = Math.max(goal.k, n.kind === "center" ? goal.k : .9);
     var gx = n.x0, gy = n.y0;
-    if (panel.classList.contains("open")) {
-      if (W < 700) gy += (H * .74) / 2 / k * .9;
-      else gx += panel.offsetWidth / 2 / k;
-    }
+    if (W < 700) gy += (H * .74) / 2 / k * .85;
+    else gx += panel.offsetWidth / 2 / k;
     goal = { x: gx, y: gy, k: k };
   }
-  function toScreen(px, py) { return { x: (px - cam.x) * cam.k + W / 2, y: (py - cam.y) * cam.k + H / 2 }; }
 
   /* ---------- animation ---------- */
   function quad(a, b, bend) {
@@ -182,29 +240,44 @@
     return { cx: mx - dy * bend, cy: my + dx * bend };
   }
   function frame(t) {
+    requestAnimationFrame(frame);
+    if (document.hidden) return;
     var e = reduce ? 1 : .12;
     cam.x += (goal.x - cam.x) * e; cam.y += (goal.y - cam.y) * e; cam.k += (goal.k - cam.k) * e;
     world.setAttribute("transform", "translate(" + W / 2 + " " + H / 2 + ") scale(" + cam.k + ") translate(" + -cam.x + " " + -cam.y + ")");
     nodes.forEach(function (n) {
-      if (n.grow < 1) n.grow = Math.min(1, n.grow + .035);
-      var g = n.grow, ease = 1 - Math.pow(1 - g, 3);
-      var px = n.parent ? n.parent.x : n.x0, py = n.parent ? n.parent.y : n.y0;
+      if (n.grow < 1) n.grow = Math.min(1, n.grow + .03);
+      var ease = 1 - Math.pow(1 - n.grow, 3);
       var tx = n.x0 + Math.sin(t * .00045 + n.phase) * n.amp, ty = n.y0 + Math.cos(t * .00038 + n.phase * 1.3) * n.amp;
-      n.x = px + (tx - px) * (n.kind === "reply" ? ease : 1) + (n.kind === "reply" ? 0 : 0);
-      n.y = py + (ty - py) * (n.kind === "reply" ? ease : 1);
-      if (n.kind === "reply" && n.parent) { n.x = n.parent.x + (tx - n.parent.x0) * ease; n.y = n.parent.y + (ty - n.parent.y0) * ease; }
-      n.g.setAttribute("transform", "translate(" + n.x.toFixed(1) + " " + n.y.toFixed(1) + ")" + (n.kind === "reply" && highlightReply === n ? " scale(1.9)" : ""));
+      if (n.parent && (n.kind === "ans" || n.kind === "fq")) {
+        // children ride along with their parent's drift
+        tx = n.parent.x + (tx - n.parent.x0) * ease; ty = n.parent.y + (ty - n.parent.y0) * ease;
+      }
+      n.x = tx; n.y = ty;
+      n.g.setAttribute("transform", "translate(" + n.x.toFixed(1) + " " + n.y.toFixed(1) + ")" + (n === highlight && n.kind === "ans" ? " scale(1.8)" : ""));
     });
     edges.forEach(function (ed) {
       var a = ed.a, b = ed.b, q = quad(a, b, ed.bend);
       ed.p.setAttribute("d", "M" + a.x.toFixed(1) + " " + a.y.toFixed(1) + "Q" + q.cx.toFixed(1) + " " + q.cy.toFixed(1) + " " + b.x.toFixed(1) + " " + b.y.toFixed(1));
       ed.beads.forEach(function (bd) {
-        var s = reduce ? bd.off : (t * .00009 + bd.off) % 1, u = 1 - s;
-        bd.c.setAttribute("cx", (u * u * a.x + 2 * u * s * q.cx + s * s * b.x).toFixed(1));
-        bd.c.setAttribute("cy", (u * u * a.y + 2 * u * s * q.cy + s * s * b.y).toFixed(1));
+        var s = reduce ? bd.off : (t * bd.sp + bd.off) % 1;
+        if (bd.back) s = 1 - s;
+        var u = 1 - s;
+        var x = u * u * a.x + 2 * u * s * q.cx + s * s * b.x, y = u * u * a.y + 2 * u * s * q.cy + s * s * b.y;
+        var fade = Math.min(1, Math.sin(s * Math.PI) * 3);
+        if (bd.ant) {
+          var tx = 2 * u * (q.cx - a.x) + 2 * s * (b.x - q.cx), ty = 2 * u * (q.cy - a.y) + 2 * s * (b.y - q.cy);
+          var ang = Math.atan2(ty, tx) * 180 / Math.PI + (bd.back ? 180 : 0);
+          // a little side-to-side wiggle as they walk
+          var wig = reduce ? 0 : Math.sin(t * .02 + bd.off * 40) * 6;
+          bd.c.setAttribute("transform", "translate(" + x.toFixed(1) + " " + y.toFixed(1) + ") rotate(" + (ang + wig).toFixed(1) + ") scale(" + bd.sc + ")");
+          bd.c.setAttribute("opacity", (.9 * fade).toFixed(2));
+        } else {
+          bd.c.setAttribute("cx", x.toFixed(1)); bd.c.setAttribute("cy", y.toFixed(1));
+          bd.c.setAttribute("opacity", (.8 * fade).toFixed(2));
+        }
       });
     });
-    requestAnimationFrame(frame);
   }
 
   /* ---------- pan, zoom, tap ---------- */
@@ -218,7 +291,7 @@
     } else {
       drag = { x: e.clientX, y: e.clientY, cx: goal.x, cy: goal.y, moved: false, target: e.target };
     }
-    svg.setPointerCapture(e.pointerId);
+    try { svg.setPointerCapture(e.pointerId); } catch (err) {}
   });
   svg.addEventListener("pointermove", function (e) {
     if (!pts[e.pointerId]) return;
@@ -226,14 +299,13 @@
     var ids = Object.keys(pts);
     if (pinch && ids.length === 2) {
       var A = pts[ids[0]], B = pts[ids[1]];
-      goal.k = Math.max(.3, Math.min(2.6, pinch.k * Math.hypot(A.x - B.x, A.y - B.y) / pinch.d));
-      cam.k = goal.k;
+      goal.k = cam.k = Math.max(.3, Math.min(2.6, pinch.k * Math.hypot(A.x - B.x, A.y - B.y) / pinch.d));
       return;
     }
     if (!drag) return;
     var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.moved && Math.hypot(dx, dy) > 5) { drag.moved = true; svg.classList.add("dragging"); }
-    if (drag.moved) { goal.x = drag.cx - dx / cam.k; goal.y = drag.cy - dy / cam.k; cam.x = goal.x; cam.y = goal.y; }
+    if (!drag.moved && Math.hypot(dx, dy) > 6) { drag.moved = true; svg.classList.add("dragging"); }
+    if (drag.moved) { goal.x = cam.x = drag.cx - dx / cam.k; goal.y = cam.y = drag.cy - dy / cam.k; }
   });
   function up(e) {
     delete pts[e.pointerId];
@@ -256,11 +328,10 @@
   }, { passive: false });
 
   /* ---------- panel ---------- */
-  function openPanel() { panel.classList.add("open"); host.classList.add("panel-open"); }
   function closePanel() {
     panel.classList.remove("open"); host.classList.remove("panel-open");
     if (selected) selected.g.classList.remove("sel");
-    selected = null; highlightReply = null;
+    selected = null; highlight = null;
     goal = Object.assign({}, home);
     if (location.hash) history.replaceState(null, "", location.pathname + location.search);
   }
@@ -269,36 +340,42 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (list.classList.contains("open")) toggleList(false); else closePanel(); } });
 
   function select(n) {
-    if (n.kind === "reply") { highlightReply = n; n = n.parent; } else highlightReply = null;
+    if (n.kind === "ans") { highlight = n; n = n.parent; } else highlight = null;
     if (selected) selected.g.classList.remove("sel");
     selected = n; n.g.classList.add("sel");
-    inner.textContent = "";
-    if (n.kind === "center") renderCenter();
-    else if (n.kind === "branch") renderBranch(n);
-    else renderQuestion(n);
-    openPanel(); focusOn(n);
-    var hash = n.kind === "q" ? "#q=" + n.data.id : n.kind === "branch" ? "#b=" + n.data.id : "";
+    render();
+    panel.classList.add("open"); host.classList.add("panel-open");
+    focusOn(n);
+    var hash = n.kind === "q" ? "#q=" + n.data.id : n.kind === "branch" ? "#b=" + n.data.id : n.kind === "fq" ? "#r=" + n.data.id : "";
     history.replaceState(null, "", location.pathname + location.search + hash);
     inner.scrollTop = 0;
+  }
+  function render(newId) {
+    var n = selected; if (!n) return;
+    inner.textContent = "";
+    panel.style.setProperty("--hue", n.color);
+    if (n.kind === "center") renderCenter();
+    else if (n.kind === "branch") renderBranch(n);
+    else renderThread(n, newId);
   }
   function tendrils(items) {
     var ul = h("ul", "tendrils");
     items.forEach(function (it) {
       var li = h("li"), b = h("button", null, it.label);
+      b.type = "button";
       if (it.count) b.appendChild(h("small", null, it.count + (it.count === 1 ? " reply" : " replies")));
       b.addEventListener("click", function () { select(it.node); });
       li.appendChild(b); ul.appendChild(li);
     });
     return ul;
   }
-  function count(qid) { return (replies[qid] || []).length; }
   function renderCenter() {
-    inner.appendChild(h("span", "eyebrow", "Dr. Tamsin \u00b7 Teeming call"));
-    inner.appendChild(h("h2", null, Q.center.title));
+    inner.appendChild(h("span", "eyebrow", "Dr. Tamsin \u00b7 Teeming call \u00b7 Dec 20"));
+    inner.appendChild(h("h2", null, Q.center.title.toLowerCase()));
     inner.appendChild(h("p", "note", Q.center.intro));
     inner.appendChild(h("span", "sub-eyebrow", "Tendrils"));
     inner.appendChild(tendrils(Q.branches.map(function (b) {
-      var c = b.questions.reduce(function (s, q) { return s + count(q.id); }, 0);
+      var c = b.questions.reduce(function (s, q) { return s + countAll("q:" + q.id); }, 0);
       return { label: b.title, node: byId["b:" + b.id], count: c };
     })));
   }
@@ -308,95 +385,126 @@
     inner.appendChild(h("h2", null, b.title));
     inner.appendChild(h("p", "note", b.blurb));
     inner.appendChild(h("span", "sub-eyebrow", "Tendrils"));
-    inner.appendChild(tendrils(b.questions.map(function (q) { return { label: q.text, node: byId["q:" + q.id], count: count(q.id) }; })));
+    inner.appendChild(tendrils(b.questions.map(function (q) { return { label: q.text, node: byId["q:" + q.id], count: countAll("q:" + q.id) }; })));
   }
-  function renderQuestion(n) {
-    var q = n.data, b = n.branch;
-    var eb = h("span", "eyebrow", b.title); eb.style.color = b.color;
-    inner.appendChild(eb);
-    inner.appendChild(h("h2", null, q.text));
-    if (q.note) inner.appendChild(h("p", "note", q.note));
-    if (q.guess) inner.appendChild(h("p", "guess", "This statement wasn\u2019t read aloud on the call, so the wording is reconstructed from the conversation."));
 
-    var chosen = null, stanceBtns = [];
-    var tallyWrap = h("div");
-    if (q.stance) {
-      var st = h("div", "stances");
-      Object.keys(STANCE).forEach(function (k) {
-        var bt = h("button", null, STANCE[k].label);
-        bt.type = "button"; bt.dataset.s = k; bt.setAttribute("aria-pressed", "false");
-        bt.addEventListener("click", function () {
-          chosen = chosen === k ? null : k;
-          stanceBtns.forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.s === chosen)); });
-          text.placeholder = chosen ? "Why do you " + (chosen === "depends" ? "say it depends" : chosen) + "? (optional)" : "Say why\u2026";
+  /* A question (Tamsin's or a follow-up): its replies, then a reply form */
+  function renderThread(n, newId) {
+    var isRoot = n.kind === "q", root = isRoot ? n : n.root, q = root.data, r = n.data;
+    inner.appendChild(h("span", "eyebrow", isRoot ? n.branch.title : "follow-up question"));
+    inner.appendChild(h("h2", null, isRoot ? q.text : r.body));
+    if (isRoot) {
+      if (q.note) inner.appendChild(h("p", "note", q.note));
+      if (q.guess) inner.appendChild(h("p", "guess", "This statement wasn\u2019t read aloud on the call, so the wording is reconstructed from the conversation."));
+    } else {
+      var by = h("p", "asked");
+      by.appendChild(document.createTextNode("Asked by " + r.name + ", " + ago(r.created_at) + ", on "));
+      var back = h("button", "inline", n.parent.kind === "q" ? q.text : clip(n.parent.data.body, 60));
+      back.type = "button"; back.addEventListener("click", function () { select(n.parent); });
+      by.appendChild(back);
+      inner.appendChild(by);
+    }
+
+    var children = kids[n.id] || [];
+    var answers = children.filter(function (c) { return c.kind !== "question"; });
+    var follows = children.filter(function (c) { return c.kind === "question"; });
+
+    var stanceOK = isRoot && q.stance;
+    if (stanceOK) {
+      var c = { agree: 0, disagree: 0, depends: 0 }, tot = 0;
+      answers.forEach(function (a) { if (c[a.stance] != null) { c[a.stance]++; tot++; } });
+      if (tot) {
+        var bar = h("div", "tally"), key = h("div", "tally-key");
+        Object.keys(STANCE).forEach(function (k) {
+          var s = h("span"); s.style.width = (100 * c[k] / tot) + "%"; s.style.background = STANCE[k].color; bar.appendChild(s);
+          var kk = h("span"), dot = h("i"); dot.style.background = STANCE[k].color;
+          kk.appendChild(dot); kk.appendChild(document.createTextNode(STANCE[k].label + " " + c[k])); key.appendChild(kk);
         });
-        stanceBtns.push(bt); st.appendChild(bt);
-      });
-      inner.appendChild(st);
-      inner.appendChild(tallyWrap);
-    }
-
-    var form = h("form", "qform");
-    var name = h("input"); name.placeholder = "Your first name"; name.maxLength = 40; name.autocomplete = "given-name";
-    name.value = localStorage.getItem("qmap:name") || "";
-    var text = h("textarea"); text.placeholder = q.stance ? "Say why\u2026" : "Your answer\u2026"; text.maxLength = 2000;
-    var btn = h("button", "btn", "Add your reply"); btn.type = "submit";
-    var msg = h("p", "msg", store.shared ? "" : "Preview mode: replies are saved in this browser only for now.");
-    form.appendChild(name); form.appendChild(text); form.appendChild(btn); form.appendChild(msg);
-    inner.appendChild(form);
-
-    inner.appendChild(h("span", "sub-eyebrow", "Replies"));
-    var ul = h("ul", "replies");
-    inner.appendChild(ul);
-
-    function paint(newId) {
-      var rs = replies[q.id] || [];
-      if (q.stance) {
-        tallyWrap.textContent = "";
-        var c = { agree: 0, disagree: 0, depends: 0 }, tot = 0;
-        rs.forEach(function (r) { if (c[r.stance] != null) { c[r.stance]++; tot++; } });
-        if (tot) {
-          var bar = h("div", "tally"), key = h("div", "tally-key");
-          Object.keys(STANCE).forEach(function (k) {
-            var s = h("span"); s.style.width = (100 * c[k] / tot) + "%"; s.style.background = STANCE[k].color; bar.appendChild(s);
-            var kk = h("span"), dot = h("i"); dot.style.background = STANCE[k].color;
-            kk.appendChild(dot); kk.appendChild(document.createTextNode(STANCE[k].label + " " + c[k])); key.appendChild(kk);
-          });
-          tallyWrap.appendChild(bar); tallyWrap.appendChild(key);
-        }
+        inner.appendChild(bar); inner.appendChild(key);
       }
-      ul.textContent = "";
-      if (!rs.length) { ul.appendChild(h("li", "empty", "No replies yet. Be the first tendril.")); return; }
-      rs.slice().reverse().forEach(function (r) {
-        var li = h("li"), who = h("p", "who"), b = h("b", null, r.name);
-        who.appendChild(b);
-        if (r.stance && STANCE[r.stance]) who.appendChild(h("span", "chip " + r.stance, STANCE[r.stance].label));
-        who.appendChild(h("span", null, ago(r.created_at)));
-        li.appendChild(who);
-        if (r.body) li.appendChild(h("p", null, r.body));
-        if (r.id === newId || (highlightReply && highlightReply.data === r)) li.classList.add("new");
-        ul.appendChild(li);
-      });
     }
-    paint();
-    n.repaint = paint;
+
+    inner.appendChild(replyForm(n, root, stanceOK));
+
+    if (follows.length) {
+      inner.appendChild(h("span", "sub-eyebrow", "Follow-up questions"));
+      inner.appendChild(tendrils(follows.map(function (f) { return { label: f.body, node: byId["r:" + f.id], count: countAll("r:" + f.id) }; })));
+    }
+    inner.appendChild(h("span", "sub-eyebrow", "Answers"));
+    var ul = h("ul", "replies");
+    if (!answers.length) ul.appendChild(h("li", "empty", follows.length ? "No answers yet." : "No replies yet. Be the first tendril."));
+    answers.slice().reverse().forEach(function (a) {
+      var li = h("li"), who = h("p", "who");
+      who.appendChild(h("b", null, a.name));
+      if (a.stance && STANCE[a.stance]) who.appendChild(h("span", "chip " + a.stance, STANCE[a.stance].label));
+      who.appendChild(h("span", null, ago(a.created_at)));
+      li.appendChild(who);
+      if (a.body) li.appendChild(h("p", null, a.body));
+      if (a.id === newId || (highlight && highlight.data === a)) li.classList.add("new");
+      ul.appendChild(li);
+    });
+    inner.appendChild(ul);
+  }
+
+  function replyForm(n, root, stanceOK) {
+    var mode = "answer", chosen = null;
+    var form = h("form", "qform");
+    var modes = h("div", "modes"), stBox = h("div", "stances");
+    var name = h("input"), text = h("textarea"), btn = h("button", "btn", "Add your answer");
+    var mA = h("button", null, "Answer"), mQ = h("button", null, "Ask a follow-up");
+    [mA, mQ].forEach(function (b, i) {
+      b.type = "button"; b.setAttribute("aria-pressed", String(i === 0));
+      b.addEventListener("click", function () {
+        mode = i ? "question" : "answer";
+        mA.setAttribute("aria-pressed", String(!i)); mQ.setAttribute("aria-pressed", String(!!i));
+        stBox.hidden = !stanceOK || !!i;
+        text.placeholder = i ? "Your question\u2026" : stanceOK ? "Say why\u2026" : "Your answer\u2026";
+        btn.textContent = i ? "Add your question" : "Add your answer";
+      });
+      modes.appendChild(b);
+    });
+    form.appendChild(modes);
+    var sb = [];
+    Object.keys(STANCE).forEach(function (k) {
+      var bt = h("button", null, STANCE[k].label);
+      bt.type = "button"; bt.dataset.s = k; bt.setAttribute("aria-pressed", "false");
+      bt.addEventListener("click", function () {
+        chosen = chosen === k ? null : k;
+        sb.forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.s === chosen)); });
+      });
+      sb.push(bt); stBox.appendChild(bt);
+    });
+    stBox.hidden = !stanceOK;
+    form.appendChild(stBox);
+    name.placeholder = "Your first name"; name.maxLength = 40; name.autocomplete = "given-name";
+    name.value = localStorage.getItem("qmap:name") || "";
+    text.placeholder = stanceOK ? "Say why\u2026" : "Your answer\u2026"; text.maxLength = 2000;
+    btn.type = "submit";
+    var msg = h("p", "msg", store.shared ? "" : "Preview mode: replies are saved in this browser only.");
+    form.appendChild(name); form.appendChild(text); form.appendChild(btn); form.appendChild(msg);
 
     form.addEventListener("submit", function (e) {
       e.preventDefault();
+      var body = text.value.trim();
       if (!name.value.trim()) { msg.className = "msg err"; msg.textContent = "Please add your first name."; name.focus(); return; }
-      if (!chosen && !text.value.trim()) { msg.className = "msg err"; msg.textContent = q.stance ? "Pick agree, disagree or it depends, or write a few words." : "Write a few words first."; text.focus(); return; }
+      if (mode === "question" && !body) { msg.className = "msg err"; msg.textContent = "Type your question first."; text.focus(); return; }
+      if (mode === "answer" && !body && !chosen) { msg.className = "msg err"; msg.textContent = stanceOK ? "Pick agree, disagree or it depends, or write a few words." : "Write a few words first."; text.focus(); return; }
       btn.disabled = true; msg.className = "msg"; msg.textContent = "Saving\u2026";
       localStorage.setItem("qmap:name", name.value.trim());
-      store.add({ question_id: q.id, name: name.value, stance: chosen, body: text.value }).then(function (row) {
+      store.add({
+        question_id: root.data.id, parent_id: n.kind === "fq" ? n.data.id : null, kind: mode,
+        name: name.value, stance: mode === "answer" ? chosen : null, body: body
+      }).then(function (row) {
         ingest([row], true);
-        text.value = ""; chosen = null;
-        stanceBtns.forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
-        msg.textContent = store.shared ? "Thanks! Your reply is on the map." : "Saved in this browser (preview mode).";
-        paint(row.id);
+        render(row.id);
+        var m = inner.querySelector(".qform .msg");
+        if (m) { m.className = "msg ok"; m.textContent = mode === "question" ? "Your question is now its own node. Others can answer it." : "Thanks! Your answer is on the map."; }
       }).catch(function (err) {
         msg.className = "msg err"; msg.textContent = err.message + ". Please try again.";
-      }).then(function () { btn.disabled = false; });
+        btn.disabled = false;
+      });
     });
+    return form;
   }
 
   /* ---------- list view ---------- */
@@ -407,10 +515,12 @@
     listInner.appendChild(h("h2", null, Q.center.title));
     listInner.appendChild(h("p", null, Q.center.intro));
     Q.branches.forEach(function (b) {
-      listInner.appendChild(h("h3", null, b.title));
+      var h3 = h("h3", null, b.title); h3.style.setProperty("--c", b.color);
+      listInner.appendChild(h3);
       b.questions.forEach(function (q) {
-        var c = h("button", "card", q.text); c.type = "button"; c.style.setProperty("--c", b.color);
-        c.appendChild(h("small", null, count(q.id) ? count(q.id) + (count(q.id) === 1 ? " reply" : " replies") : "No replies yet"));
+        var c = h("button", "card", q.text), k = countAll("q:" + q.id);
+        c.type = "button"; c.style.setProperty("--c", b.color);
+        c.appendChild(h("small", null, k ? k + (k === 1 ? " reply" : " replies") : "No replies yet"));
         c.addEventListener("click", function () { toggleList(false); select(byId["q:" + q.id]); });
         listInner.appendChild(c);
       });
@@ -425,22 +535,23 @@
   btnList.addEventListener("click", function () { toggleList(!list.classList.contains("open")); });
 
   /* ---------- start ---------- */
-  document.getElementById("qmode").innerHTML = store.shared ? "Replies are <b>shared</b> with the class" : "Preview: replies stay in <b>this browser</b>";
+  var modeEl = document.getElementById("qmode");
+  modeEl.innerHTML = store.shared ? "Replies are <b>shared</b> with the class" : "Preview: replies stay in <b>this browser</b>";
   addEventListener("resize", size);
   size();
   requestAnimationFrame(frame);
   function openFromHash() {
-    var m = location.hash.match(/^#(q|b)=([\w-]+)/);
+    var m = location.hash.match(/^#(q|b|r)=([\w-]+)/);
     if (m && byId[m[1] + ":" + m[2]]) select(byId[m[1] + ":" + m[2]]);
   }
-  store.list().then(function (rows) { ingest(rows, false); if (selected && selected.repaint) selected.repaint(); })
-    .catch(function () { document.getElementById("qmode").textContent = "Couldn\u2019t load replies right now"; })
+  store.list().then(function (rs) { ingest(rs, false); })
+    .catch(function () { modeEl.textContent = "Couldn\u2019t load replies right now"; })
     .then(openFromHash);
   if (store.shared) setInterval(function () {
     if (document.hidden) return;
-    store.list().then(function (rows) {
-      var before = nodes.length; ingest(rows, true);
-      if (nodes.length !== before && selected && selected.repaint) selected.repaint();
+    store.list().then(function (rs) {
+      // refresh the open panel only if new replies landed and nobody is typing
+      if (ingest(rs, true) && selected && !panel.contains(document.activeElement)) render();
     }).catch(function () {});
   }, 20000);
 })();

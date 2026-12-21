@@ -8,8 +8,8 @@
    public; the database's row rules decide what it can do (read and add
    replies only, never edit or delete). */
 window.QMAP_DB = {
-  url: "",      // e.g. "https://abcd1234.supabase.co"
-  anonKey: "",  // the project's anon / publishable key
+  url: "https://vpjgziycakdhbsmyetky.supabase.co",
+  anonKey: "sb_publishable_-pwZ4GS6cjD24aTWdKGP4Q_BrDCRzqp", // public by design; row rules allow read + add only
   table: "responses",
   room: "teeming-2026-12-20" // groups replies, so the map can be reused for other calls
 };
@@ -24,7 +24,7 @@ window.QStore = (function () {
     try { return JSON.parse(localStorage.getItem(LS) || "[]"); } catch (e) { return []; }
   }
   function headers() {
-    return { apikey: db.anonKey, Authorization: "Bearer " + db.anonKey, "Content-Type": "application/json" };
+    return { apikey: db.anonKey, "Content-Type": "application/json" };
   }
 
   return {
@@ -33,17 +33,18 @@ window.QStore = (function () {
     list: function () {
       if (!shared) return Promise.resolve(local());
       var u = db.url + "/rest/v1/" + db.table +
-        "?select=id,question_id,name,stance,body,created_at&room=eq." + encodeURIComponent(db.room) +
+        "?select=id,question_id,parent_id,kind,name,stance,body,created_at&room=eq." + encodeURIComponent(db.room) +
         "&order=created_at.asc&limit=2000";
       return fetch(u, { headers: headers() }).then(function (r) {
         if (!r.ok) throw new Error("Could not load replies (" + r.status + ")");
         return r.json();
       });
     },
-    /* r = {question_id, name, stance, body}. Resolves to the saved reply. */
+    /* r = {question_id, parent_id, kind, name, stance, body}. Resolves to the saved reply. */
     add: function (r) {
       var row = {
         room: db.room, question_id: r.question_id,
+        parent_id: r.parent_id || null, kind: r.kind === "question" ? "question" : "answer",
         name: String(r.name || "").trim().slice(0, 40) || "Anonymous",
         stance: r.stance || null,
         body: String(r.body || "").trim().slice(0, 2000)
