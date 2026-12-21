@@ -314,6 +314,7 @@
       var t = drag.target;
       while (t && t !== svg && !t.__node) t = t.parentNode;
       if (t && t.__node) select(t.__node);
+      else if (selected) closePanel(); // tapping empty sky closes the panel
     }
     drag = null; svg.classList.remove("dragging");
   }
@@ -335,7 +336,10 @@
     goal = Object.assign({}, home);
     if (location.hash) history.replaceState(null, "", location.pathname + location.search);
   }
-  document.getElementById("qclose").addEventListener("click", closePanel);
+  var closeBtn = document.getElementById("qclose");
+  closeBtn.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); closePanel(); });
+  // some phone browsers swallow the click after a touch; close on touchend too
+  closeBtn.addEventListener("touchend", function (e) { e.preventDefault(); closePanel(); }, { passive: false });
   document.getElementById("btnHome").addEventListener("click", closePanel);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (list.classList.contains("open")) toggleList(false); else closePanel(); } });
 
