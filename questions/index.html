@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Assumption Game · Dr. Tamsin's TEEMLab · Preview</title>
+<meta name="description" content="Questions from Dr. Tamsin's Teeming call. Agree, disagree, or it depends? Tap a question and add your reply.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Cinzel:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/day.css">
+<link rel="stylesheet" href="qmap.css">
+</head>
+<body class="site-teem qpage">
+<div class="draft">Preview mockup for Dr. Tamsin. Not the live site. <a href="../">TEEMLab preview home</a></div>
+
+<header class="bar"><div class="wrap">
+  <a class="logo" href="../" aria-label="Dr. Tamsin's TEEMLab, home"><img src="https://images.squarespace-cdn.com/content/v1/615dec1fbd5653295343e02c/226c13f0-e4b1-48ef-b91d-49d160e7a852/2.png?format=750w" alt="Dr. Tamsin's TEEMLab"></a>
+  <nav id="nav" aria-label="Main">
+    <a href="https://www.teemlab.com/thelab">The Lab</a>
+    <a href="https://www.teemlab.com/organizations">Organizations</a>
+    <a href="https://www.teemlab.com/dr-tamsin">Dr. Tamsin</a>
+    <a href="./" aria-current="page">Questions</a>
+    <a class="cta-nav" href="https://www.skool.com/teemingtogether">Teeming Together</a>
+  </nav>
+  <button class="menu" aria-controls="nav" aria-expanded="false">Menu</button>
+</div></header>
+
+<main class="qmap" id="qmap">
+  <div class="qhead">
+    <span class="eyebrow">From the Teeming call · Dec 20</span>
+    <h1>The Assumption Game</h1>
+    <p>Agree, disagree, or it depends? Tap any question to answer it.</p>
+  </div>
+  <svg id="qsvg" role="group" aria-label="Map of questions. Tab to move between questions, Enter to open one."></svg>
+  <div class="qmode" id="qmode"></div>
+  <p class="qhint">tap a node &middot; follow what pulls &middot; drag to drift &middot; scroll or pinch to zoom</p>
+  <div class="qtools">
+    <button type="button" id="btnList">List view</button>
+    <button type="button" id="btnHome">Re-center</button>
+  </div>
+
+  <aside class="qpanel" id="qpanel" aria-live="polite" aria-label="Question details">
+    <button class="close" id="qclose" aria-label="Close">&times;</button>
+    <div class="inner" id="qinner"></div>
+  </aside>
+
+  <div class="qlist" id="qlist"><div class="wrap" id="qlistInner"></div></div>
+</main>
+
+<script src="questions.js"></script>
+<script src="store.js"></script>
+<script src="../assets/polish.js"></script>
+<script src="qmap.js"></script>
+</body>
+</html>
